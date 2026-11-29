@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Calculate the real cost and real rental yield of a Dubai property. By Rayan Amin, Aeon & Trisl Real Estate.">
+<title>Dubai Real Cost Calculator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one narrow column, like a private client statement. Inputs first, the real yield as the payoff. Single dark look by choice, to match Rayan's covers. */
+:root{
+  --bg:#0f1012; --panel:#17181b; --line:#2a2b30; --fg:#f2efe8; --muted:#9a968d;
+  --gold:#d4af37; --gold-soft:#3a3220; --bad:#e0826b;
+  --display:"Bodoni Moda", "Didot", Georgia, serif;
+  --body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:28px 40px}
+.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+header{display:flex;flex-direction:column;gap:6px}
+.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(34px,9vw,48px);line-height:1.02;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:0}
+section{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px;display:flex;flex-direction:column;gap:14px}
+h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0;font-weight:600}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:420px){.grid{grid-template-columns:1fr}}
+label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--muted);min-width:0}
+.field{display:flex;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:4px}
+.field span{padding:0 10px;color:var(--muted);font-size:13px}
+input{flex:1;min-width:0;background:transparent;border:0;color:var(--fg);font:600 16px var(--body);padding:11px 10px;font-variant-numeric:tabular-nums}
+input:focus{outline:none}.field:focus-within{border-color:var(--gold)}
+.toggle{display:flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.toggle button{flex:1;background:transparent;color:var(--muted);border:0;padding:11px;font:600 14px var(--body);cursor:pointer}
+.toggle button[aria-pressed="true"]{background:var(--gold);color:#16130b}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+details summary{cursor:pointer;color:var(--gold);font-size:13px;font-weight:600}
+details[open] summary{margin-bottom:12px}
+.rows{display:flex;flex-direction:column}
+.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.row:last-child{border-bottom:0}
+.row .k{color:var(--muted)}
+.row.total{font-weight:600;color:var(--fg)}.row.total .k{color:var(--fg)}
+.result{background:var(--gold-soft);border-color:#5a4a24}
+.yields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.y{display:flex;flex-direction:column;gap:2px}
+.y .v{font-family:var(--display);font-size:44px;line-height:1;font-variant-numeric:tabular-nums}
+.y.real .v{color:var(--gold)}
+.y .l{font-size:12px;color:var(--muted)}
+.verdict{margin:0;font-size:14px}
+.cta{display:flex;flex-direction:column;gap:10px;text-align:left}
+.cta p{margin:0}
+.cta a{display:inline-block;background:var(--gold);color:#16130b;text-decoration:none;font-weight:600;padding:12px 16px;border-radius:4px;text-align:center}
+.fine{font-size:11.5px;color:var(--muted);margin:0}
+@media (prefers-reduced-motion:no-preference){.y .v{transition:color .2s}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Rayan Amin · Aeon &amp; Trisl Real Estate</div>
+    <h1>The bill nobody showed you</h1>
+    <p class="sub">Enter a Dubai property and see the real cost and the real yield. Pre-filled with the AED 1.5M example from the Reel.</p>
+  </header>
+
+  <section>
+    <h2>Your property</h2>
+    <div class="grid">
+      <label for="price">Purchase price<div class="field"><span>AED</span><input id="price" inputmode="numeric" value="1,500,000"></div></label>
+      <label for="size">Size<div class="field"><input id="size" inputmode="numeric" value="900"><span>sq ft</span></div></label>
+      <label for="rent">Expected yearly rent<div class="field"><span>AED</span><input id="rent" inputmode="numeric" value="90,000"></div></label>
+      <label for="sc">Service charge<div class="field"><input id="sc" inputmode="decimal" value="18"><span>AED/sq ft</span></div></label>
+    </div>
+    <div class="toggle" role="group" aria-label="How are you paying?">
+      <button id="cash" type="button" aria-pressed="true">Cash</button>
+      <button id="mort" type="button" aria-pressed="false">Mortgage</button>
+    </div>
+    <label for="ltv" id="ltvWrap" hidden>Loan amount<div class="field"><input id="ltv" inputmode="decimal" value="75"><span>% of price</span></div></label>
+    <details>
+      <summary>Adjust assumptions</summary>
+      <div class="grid">
+        <label for="pm">Property management<div class="field"><input id="pm" inputmode="decimal" value="8"><span>% of rent</span></div></label>
+        <label for="mt">Maintenance per year<div class="field"><span>AED</span><input id="mt" inputmode="numeric" value="7,500"></div></label>
+        <label for="vac">Empty months per year<div class="field"><input id="vac" inputmode="decimal" value="0"><span>months</span></div></label>
+        <label for="ag">Agent commission<div class="field"><input id="ag" inputmode="decimal" value="2"><span>% + VAT</span></div></label>
+      </div>
+    </details>
+  </section>
+
+  <section>
+    <h2>Before you get the keys</h2>
+    <div class="rows" id="upfront"></div>
+  </section>
+
+  <section>
+    <h2>Every year</h2>
+    <div class="rows" id="yearly"></div>
+  </section>
+
+  <section class="result">
+    <h2>Your real return</h2>
+    <div class="yields">
+      <div class="y"><span class="v" id="gross">6.0%</span><span class="l">Yield you're usually shown</span></div>
+      <div class="y real"><span class="v" id="net">3.9%</span><span class="l">Real yield after costs</span></div>
+    </div>
+    <p class="verdict" id="verdict"></p>
+  </section>
+
+  <section class="cta">
+    <p><strong>Want me to run these numbers on a real project?</strong></p>
+    <p class="sub">Send me the project name on Instagram and I'll give you my honest view.</p>
+    <a href="https://www.instagram.com/rayyanmaniya/" target="_blank" rel="noopener">Message @rayyanmaniya</a>
+  </section>
+
+  <p class="fine">Guidance only, not financial advice. Assumes a 4% DLD fee, agent commission plus 5% VAT, about AED 5,000 trustee and admin fees, and for mortgages 0.25% of the loan + AED 290 registration, up to 1% bank fee and about AED 3,000 valuation. Fees change: confirm with the Dubai Land Department, your bank and the building's official service charge on the Dubai REST app. Rayan Amin · RERA BRN 68958.</p>
+</div>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var mortgage = false;
+  function num(id){ var v = parseFloat(String($(id).value).replace(/[^0-9.]/g,'')); return isFinite(v) ? v : 0; }
+  function aed(n){ return 'AED ' + Math.round(n).toLocaleString('en-US'); }
+  function pct(n){ return (n*100).toFixed(1) + '%'; }
+  function rows(el, items){
+    el.innerHTML = items.map(function(r){
+      return '<div class="row' + (r[2] ? ' total' : '') + '"><span class="k">' + r[0] + '</span><span>' + aed(r[1]) + '</span></div>';
+    }).join('');
+  }
+  function calc(){
+    var P = num('price'), S = num('size'), R = num('rent'), SC = num('sc');
+    var L = mortgage ? P * num('ltv')/100 : 0;
+    var dld = P*0.04, agent = P*num('ag')/100*1.05, trustee = 5000;
+    var mreg = mortgage ? L*0.0025 + 290 : 0, bank = mortgage ? L*0.01 : 0, val = mortgage ? 3000 : 0;
+    var up = dld + agent + trustee + mreg + bank + val;
+    var items = [['DLD fee (4%)', dld], ['Agent commission + VAT', agent], ['Trustee &amp; admin', trustee]];
+    if (mortgage) items.push(['Mortgage registration', mreg], ['Bank arrangement fee (up to 1%)', bank], ['Valuation', val]);
+    items.push(['Total extra upfront', up, true]);
+    rows($('upfront'), items);
+    var y1 = S*SC, y2 = R*num('pm')/100, y3 = num('mt'), y4 = R/12*num('vac');
+    var yt = y1+y2+y3+y4;
+    rows($('yearly'), [['Service charges', y1], ['Property management', y2], ['Maintenance', y3], ['Lost rent (empty months)', y4], ['Total yearly costs', yt, true]]);
+    var g = P>0 ? R/P : 0, n = P>0 ? (R-yt)/P : 0;
+    $('gross').textContent = pct(g); $('net').textContent = pct(n);
+    $('verdict').textContent = P>0 ? 'You pay about ' + aed(up) + ' on top of the price (' + pct(up/P) + '), and keep about ' + aed(R-yt) + ' of the ' + aed(R) + ' rent each year.' : 'Enter a purchase price to see your numbers.';
+  }
+  function setPay(m){
+    mortgage = m;
+    $('cash').setAttribute('aria-pressed', String(!m)); $('mort').setAttribute('aria-pressed', String(m));
+    $('ltvWrap').hidden = !m; calc();
+  }
+  $('cash').addEventListener('click', function(){ setPay(false); });
+  $('mort').addEventListener('click', function(){ setPay(true); });
+  ['price','size','rent','sc','ltv','pm','mt','vac','ag'].forEach(function(id){ $(id).addEventListener('input', calc); });
+  calc();
+})();
+</script>
+</body>
+</html>
